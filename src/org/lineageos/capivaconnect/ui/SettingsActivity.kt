@@ -63,7 +63,6 @@ import org.lineageos.capivaconnect.core.ConnectSettings
 import org.lineageos.capivaconnect.device.DeviceSnapshot
 import org.lineageos.capivaconnect.device.PairingUi
 import org.lineageos.capivaconnect.notifications.PcNotificationListener
-import org.lineageos.capivaconnect.plugin.mousepad.MousePadPlugin
 import org.lineageos.capivaconnect.service.ConnectService
 
 /**
@@ -210,24 +209,7 @@ private fun DeviceRow(device: DeviceSnapshot) {
                 DeviceButton(device)
             }
             PairingCode(device)
-            RemoteInputSwitch(device)
         }
-    }
-}
-
-/** The phone as this computer's touchpad and keyboard: off until the person turns it on, phone by phone. */
-@Composable
-private fun RemoteInputSwitch(device: DeviceSnapshot) {
-    if (!device.isPaired) return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(R.string.settings_remote_input), style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(R.string.settings_remote_input_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(
-            checked = device.isRemoteInputAllowed,
-            onCheckedChange = { Connect.plugins.get<MousePadPlugin>().setAllowed(device.id, it) },
-        )
     }
 }
 

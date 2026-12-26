@@ -279,16 +279,7 @@ class DeviceRegistry(
             isPaired = device.isPaired,
             isReachable = device.isReachable,
             pairing = pairingUiOf(device),
-            isRemoteInputAllowed = isRemoteInputAllowed(device.id),
         )
-
-    /** Only a paired device can be allowed; unpairing drops the record and with it the permission. */
-    fun isRemoteInputAllowed(deviceId: String): Boolean = trustStore.find(deviceId)?.isRemoteInputAllowed == true
-
-    fun setRemoteInputAllowed(deviceId: String, isAllowed: Boolean) {
-        trustStore.update(deviceId) { it.copy(isRemoteInputAllowed = isAllowed) }
-        publish()
-    }
 
     private fun pairingUiOf(device: Device): PairingUi =
         when (device.pairState) {

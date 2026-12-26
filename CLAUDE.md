@@ -12,7 +12,4 @@
   prefix; domain nouns may be Portuguese.
 - UI text: English in `res/values`, pt-BR in `res/values-pt`; what happened and what to do, no em dash, no
   design explanations.
-- Remote control (`plugin/mousepad`): virtual mouse and keyboard from `InputManager.createVirtualMouse`/
-  `createVirtualKeyboard` (INJECT_EVENTS), never tied to a display. Per phone, off by default, stored in the
-  pairing record; input only while the person's user is in front and unlocked. Keep those three rules.
 - README in English ending with Credits. Commits: no AI attribution lines.

@@ -19,8 +19,6 @@ data class PairedDeviceRecord(
     val certificate: String,
     val lastAddress: String? = null,
     val lastTcpPort: Int? = null,
-    /** The device may move the pointer and type here (the mousepad plugin). Off until the person allows it. */
-    val isRemoteInputAllowed: Boolean = false,
 ) {
     val deviceType: DeviceType
         get() = DeviceType.parse(type)
@@ -35,7 +33,6 @@ data class PairedDeviceRecord(
             .put("type", type)
             .put("protocolVersion", protocolVersion)
             .put("certificate", certificate)
-            .put("remoteInput", isRemoteInputAllowed)
             .apply {
                 lastAddress?.let { put("lastAddress", it) }
                 lastTcpPort?.let { put("lastTcpPort", it) }
@@ -54,7 +51,6 @@ data class PairedDeviceRecord(
                         certificate = json.getString("certificate"),
                         lastAddress = json.stringOf("lastAddress"),
                         lastTcpPort = json.longOf("lastTcpPort")?.toInt(),
-                        isRemoteInputAllowed = json.optBoolean("remoteInput", false),
                     )
                 }
                 .getOrNull()

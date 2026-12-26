@@ -19,7 +19,6 @@ object NotificationChannels {
     const val TRANSFERS = "transfers"
     const val FIND = "find"
     const val MEDIA = "phone_media"
-    const val REMOTE_INPUT = "remote_input"
 
     private val CHANNELS =
         listOf(
@@ -30,7 +29,6 @@ object NotificationChannels {
             Triple(TRANSFERS, R.string.channel_transfers, NotificationManager.IMPORTANCE_LOW),
             Triple(FIND, R.string.channel_find, NotificationManager.IMPORTANCE_HIGH),
             Triple(MEDIA, R.string.channel_media, NotificationManager.IMPORTANCE_LOW),
-            Triple(REMOTE_INPUT, R.string.channel_remote_input, NotificationManager.IMPORTANCE_LOW),
         )
 
     fun create(context: Context) {

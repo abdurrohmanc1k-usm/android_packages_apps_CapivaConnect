@@ -22,33 +22,6 @@ off in **Settings > Connected devices > CapivaConnect**, and then nothing listen
 | Photos | The phone's 10 newest photos with thumbnails; the full file on demand. |
 | Find | Ring the phone from the panel; the phone can ring this PC. |
 | Battery | The phone's battery here (with a low battery warning); a laptop's battery on the phone. |
-| Remote control | The phone as this computer's touchpad and keyboard (KDE Connect's mousepad plugin, `kdeconnect.mousepad.request`). Off for every phone until the person turns on **Remote control** under that phone in the settings, or taps Allow on the notification that shows the first time a phone tries. See below. |
-
-## Remote control
-
-- **Per phone, off by default.** The switch is stored in the phone's pairing record
-  (`remoteInput`), so unpairing drops it and pairing again starts off. A phone that is not allowed
-  and sends input gets one notification per connection ("wants to control this computer", with
-  Allow). The phone is told the state with `kdeconnect.mousepad.keyboardstate` (`state: true` only
-  when allowed), on connect and whenever the switch changes.
-- **Only into the person's own session.** Input is dropped while the person's user is not in front
-  (`UserManager.isUserForeground`) or the screen is locked (`KeyguardManager.isDeviceLocked`): a
-  phone can never type into the lock screen or another user's session.
-- **A real mouse and keyboard.** The first input opens a session: a virtual mouse and a virtual
-  keyboard made by the input service (`InputManager.createVirtualMouse`/`createVirtualKeyboard`,
-  INJECT_EVENTS from the platform signature, uinput inside system_server). Neither is tied to a
-  display, so the cursor shows and moves like a USB mouse's (on the display the cursor is on) and
-  keys go to the focused window. Moves keep their sub-pixel rest; scrolling uses the high
-  resolution wheel, the content following the fingers like on the Linux side (10 phone units per
-  notch). `singlehold`/`singlerelease` hold the left button for dragging. Text goes key by key
-  through the virtual keyboard's US character map (Shift included); characters no key makes
-  (accents, emoji) are injected as text. `specialKey` 1 to 32 follows KDE Connect's table (the
-  same as `elod`), with `ctrl`/`alt`/`shift`/`super` held around the key. If the input service
-  refuses the virtual keyboard, keys are injected instead.
-- **Visible.** An ongoing notification ("is controlling this computer", channel "Remote control")
-  shows while a session is open, with Turn off (the same switch). The virtual devices and the
-  notification go away after 2 minutes without input, when the phone disconnects or CapivaConnect
-  stops. Everything runs on one thread, in packet order.
 
 ## Pairing
 

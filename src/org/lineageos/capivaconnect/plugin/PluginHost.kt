@@ -14,7 +14,6 @@ import org.lineageos.capivaconnect.plugin.gallery.GalleryPlugin
 import org.lineageos.capivaconnect.plugin.handoff.HandoffPlugin
 import org.lineageos.capivaconnect.plugin.media.MediaPlugin
 import org.lineageos.capivaconnect.plugin.media.MediaSourcePlugin
-import org.lineageos.capivaconnect.plugin.mousepad.MousePadPlugin
 import org.lineageos.capivaconnect.plugin.notifications.NotificationSourcePlugin
 import org.lineageos.capivaconnect.plugin.notifications.NotificationsPlugin
 import org.lineageos.capivaconnect.plugin.ping.PingPlugin
@@ -41,7 +40,6 @@ object PluginFactory {
             FindMyPhonePlugin(context),
             HandoffPlugin(context),
             PingPlugin(context),
-            MousePadPlugin(context),
         )
 }
 
