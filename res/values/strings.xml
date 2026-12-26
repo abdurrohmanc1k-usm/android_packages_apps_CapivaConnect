@@ -110,4 +110,14 @@
     <string name="settings_pc_notifications_hint">Turn on "PC notifications" in the phone app too.</string>
     <string name="settings_choose_apps">Choose apps</string>
     <string name="settings_hide_apps">Hide apps</string>
+
+    <string name="channel_remote_input">Remote control</string>
+    <string name="remote_input_active_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> is controlling this computer</string>
+    <string name="remote_input_active_text">Tap Turn off to stop it.</string>
+    <string name="remote_input_turn_off">Turn off</string>
+    <string name="remote_input_request_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> wants to control this computer</string>
+    <string name="remote_input_request_text">Allow it to use the phone as a touchpad and keyboard here.</string>
+    <string name="remote_input_allow">Allow</string>
+    <string name="settings_remote_input">Remote control</string>
+    <string name="settings_remote_input_hint">Use this phone as a touchpad and keyboard.</string>
 </resources>

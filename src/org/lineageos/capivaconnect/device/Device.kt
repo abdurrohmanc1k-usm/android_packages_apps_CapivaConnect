@@ -60,6 +60,7 @@ data class DeviceSnapshot(
     val isPaired: Boolean,
     val isReachable: Boolean,
     val pairing: PairingUi,
+    val isRemoteInputAllowed: Boolean = false,
 )
 
 /** The pairing as the screens need it: [code] is the 8 digit code both devices show. */
