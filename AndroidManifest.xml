@@ -30,6 +30,9 @@
     <!-- This computer's notifications on the phone: the listener grants itself its access. -->
     <uses-permission android:name="android.permission.MANAGE_NOTIFICATION_LISTENERS" />
 
+    <!-- A phone allowed in the settings moves the pointer and types here: a virtual mouse and keyboard. -->
+    <uses-permission android:name="android.permission.INJECT_EVENTS" />
+
     <!-- SystemUI's phone panel binds PhoneHubService with it. -->
     <permission
         android:name="org.lineageos.capivaconnect.permission.PHONE_HUB"
@@ -125,6 +128,7 @@
         <receiver android:name=".plugin.findmyphone.StopRingingReceiver" android:exported="false" />
         <receiver android:name=".plugin.share.TransferCancelReceiver" android:exported="false" />
         <receiver android:name=".media.PhoneMediaReceiver" android:exported="false" />
+        <receiver android:name=".plugin.mousepad.RemoteInputActionReceiver" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
