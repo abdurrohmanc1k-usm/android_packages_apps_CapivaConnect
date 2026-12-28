@@ -112,8 +112,7 @@
     <string name="remote_input_active_text">Toque em Desligar para parar.</string>
     <string name="remote_input_turn_off">Desligar</string>
     <string name="remote_input_request_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> quer controlar este computador</string>
-    <string name="remote_input_request_text">Permita para usar o celular como touchpad e teclado aqui.</string>
-    <string name="remote_input_allow">Permitir</string>
+    <string name="remote_input_request_text">Toque para abrir as configurações e ligar o Controle remoto deste celular.</string>
     <string name="settings_remote_input">Controle remoto</string>
     <string name="settings_remote_input_hint">Use este celular como touchpad e teclado.</string>
 </resources>

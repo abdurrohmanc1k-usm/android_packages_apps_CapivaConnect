@@ -16,7 +16,8 @@ import org.lineageos.capivaconnect.ui.SettingsActivity
 
 /**
  * Remote control's notifications: an ongoing one while a phone controls this computer (with a
- * Turn off button), and a request when a phone that is not allowed tries to.
+ * Turn off button), and a request when a phone that is not allowed tries to. The request has no Allow
+ * button: the permission is given only by the phone's switch in the settings, which the request opens.
  */
 class RemoteInputNotifier(private val context: Context) {
     fun showControlling(device: Device) {
@@ -39,7 +40,6 @@ class RemoteInputNotifier(private val context: Context) {
 
     fun showRequest(device: Device) {
         val requestCode = device.id.hashCode()
-        val allow = Notifier.broadcastIntent(context, requestCode + 2, RemoteInputActionReceiver.intent(context, device.id, isAllowed = true))
         val notification =
             Notification.Builder(context, NotificationChannels.PAIRING)
                 .setSmallIcon(R.drawable.ic_phone_link)
@@ -48,7 +48,6 @@ class RemoteInputNotifier(private val context: Context) {
                 .setContentIntent(openSettings(requestCode))
                 .setAutoCancel(true)
                 .setTimeoutAfter(REQUEST_TIMEOUT_MS)
-                .addAction(Notification.Action.Builder(null, context.getString(R.string.remote_input_allow), allow).build())
                 .build()
         Notifier.show(context, TAG_REQUEST, requestCode, notification)
     }
@@ -64,7 +63,7 @@ class RemoteInputNotifier(private val context: Context) {
     }
 }
 
-/** Allow (from the request) and Turn off (while controlling): the same per-phone switch as the settings. */
+/** Turn off (while controlling): the same per-phone switch as the settings. */
 class RemoteInputActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val deviceId = intent.getStringExtra(EXTRA_DEVICE) ?: return
