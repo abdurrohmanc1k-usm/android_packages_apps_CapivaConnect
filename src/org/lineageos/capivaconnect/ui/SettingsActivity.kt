@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Laptop
 import androidx.compose.material.icons.filled.Refresh
@@ -65,6 +64,7 @@ import org.lineageos.capivaconnect.device.PairingUi
 import org.lineageos.capivaconnect.notifications.PcNotificationListener
 import org.lineageos.capivaconnect.plugin.mousepad.MousePadPlugin
 import org.lineageos.capivaconnect.service.ConnectService
+import org.lineageos.pcui.scroll.desktopVerticalScroll
 
 /**
  * CapivaConnect's settings, opened from Settings > Connected devices: the main switch, the phone
@@ -105,7 +105,7 @@ private fun SettingsScreen(onEnabled: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
+            modifier = Modifier.fillMaxSize().desktopVerticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 24.dp),
         ) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
             MainSwitch(
