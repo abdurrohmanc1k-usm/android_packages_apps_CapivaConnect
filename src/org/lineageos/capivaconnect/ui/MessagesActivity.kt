@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -62,6 +63,7 @@ import org.lineageos.capivaconnect.R
 import org.lineageos.capivaconnect.plugin.sms.SmsMessage
 import org.lineageos.capivaconnect.plugin.sms.SmsPlugin
 import org.lineageos.capivaconnect.plugin.sms.SmsThread
+import org.lineageos.pcui.scroll.desktopScroll
 
 /**
  * The phone's messages in a small window: the conversations at the left, the open one at the
@@ -133,7 +135,8 @@ private fun ThreadList(threads: List<SmsThread>, openThread: Long, onOpen: (Long
             Text(stringResource(R.string.messages_empty), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp))
             return@Column
         }
-        LazyColumn(modifier = Modifier.fillMaxSize()) {
+        val threadList = rememberLazyListState()
+        LazyColumn(state = threadList, modifier = Modifier.fillMaxSize().desktopScroll(threadList)) {
             items(threads, key = { it.threadId }) { thread -> ThreadRow(thread, isOpen = thread.threadId == openThread, onClick = { onOpen(thread.threadId) }) }
         }
     }
@@ -205,10 +208,12 @@ private fun Conversation(deviceId: String, thread: SmsThread?, isNew: Boolean, m
         }
         HorizontalDivider()
         val messages = thread?.messages.orEmpty().ifEmpty { listOfNotNull(thread?.latest) }
+        val messageList = rememberLazyListState()
         LazyColumn(
+            state = messageList,
             reverseLayout = true,
             verticalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.weight(1f).fillMaxWidth().desktopScroll(messageList, reverseLayout = true).padding(horizontal = 16.dp),
         ) {
             items(messages.asReversed(), key = { "${it.id}-${it.isSent}-${it.date}" }) { Bubble(it) }
         }
