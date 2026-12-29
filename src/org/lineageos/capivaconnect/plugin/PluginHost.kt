@@ -18,6 +18,7 @@ import org.lineageos.capivaconnect.plugin.mousepad.MousePadPlugin
 import org.lineageos.capivaconnect.plugin.notifications.NotificationSourcePlugin
 import org.lineageos.capivaconnect.plugin.notifications.NotificationsPlugin
 import org.lineageos.capivaconnect.plugin.ping.PingPlugin
+import org.lineageos.capivaconnect.plugin.screen.ScreenSharePlugin
 import org.lineageos.capivaconnect.plugin.share.SharePlugin
 import org.lineageos.capivaconnect.plugin.sms.SmsPlugin
 import org.lineageos.capivaconnect.plugin.telephony.TelephonyPlugin
@@ -42,6 +43,7 @@ object PluginFactory {
             HandoffPlugin(context),
             PingPlugin(context),
             MousePadPlugin(context),
+            ScreenSharePlugin(context),
         )
 }
 

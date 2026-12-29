@@ -15,4 +15,9 @@
 - Remote control (`plugin/mousepad`): virtual mouse and keyboard from `InputManager.createVirtualMouse`/
   `createVirtualKeyboard` (INJECT_EVENTS), never tied to a display. Per phone, off by default, stored in the
   pairing record; input only while the person's user is in front and unlocked. Keep those three rules.
+  No Allow button anywhere: the per-phone switch in the settings is the only permission (owner).
+- Screen on the phone (`plugin/screen`): needs that phone's Remote control on; consent dialog every
+  session unless "Remember this phone" (owner: the option must exist, the default is asking). The
+  projection is granted by the app itself (MANAGE_MEDIA_PROJECTION) inside a `mediaProjection`
+  foreground service; touches reuse the mousepad session (`MousePadPlugin.runOnSession`).
 - README in English ending with Credits. Commits: no AI attribution lines.

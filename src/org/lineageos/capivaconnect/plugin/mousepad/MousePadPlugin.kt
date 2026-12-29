@@ -6,21 +6,31 @@ import android.content.Context
 import android.hardware.input.InputManager
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.os.UserManager
+import android.util.Log
 import java.util.concurrent.ConcurrentHashMap
 import org.lineageos.capivaconnect.Connect
 import org.lineageos.capivaconnect.device.Device
 import org.lineageos.capivaconnect.plugin.PacketHandler
 import org.lineageos.capivaconnect.plugin.Plugin
+import org.lineageos.capivaconnect.plugin.screen.ScreenSharePlugin
 import org.lineageos.capivaconnect.protocol.Packet
 import org.lineageos.capivaconnect.protocol.PacketTypes
 
+/** Why input from a phone is not taken now. [wire] goes to the phone (`keyboardstate`, `screen`). */
+enum class InputRefusal(val wire: String) {
+    NOT_ALLOWED("not_allowed"),
+    LOCKED("locked"),
+}
+
 /**
  * The phone as this computer's touchpad and keyboard: KDE Connect's mousepad plugin
- * (`kdeconnect.mousepad.request`). Off for every phone until the person allows that phone (its
- * switch in the settings, or Allow on the request notification); unpairing drops the permission.
+ * (`kdeconnect.mousepad.request`). Off for every phone until the person turns on that phone's
+ * switch in the settings (the request notification opens them); unpairing drops the permission.
  * Input only goes in while the person's user is in front and unlocked, never into the lock screen
- * or another user's session. An ongoing notification shows while a phone is in control.
+ * or another user's session. An ongoing notification shows while a phone is in control. The screen
+ * view (`kdeconnect.elo.screen.input`) uses the same virtual mouse and keyboard, through [runOnSession].
  */
 class MousePadPlugin(private val context: Context) : Plugin() {
     override val key = "mousepad"
@@ -37,16 +47,32 @@ class MousePadPlugin(private val context: Context) : Plugin() {
     private val sessions = HashMap<String, RemoteInputSession>()
     private val idleClosers = HashMap<String, Runnable>()
 
+    /** When a session could not get its virtual mouse, per phone: the next try waits [RETRY_MS]. */
+    private val failedAt = HashMap<String, Long>()
+
     /** Phones already asked about during this connection: the request shows once per connection. */
     private val asked = ConcurrentHashMap.newKeySet<String>()
 
+    /** The last state each phone was told (`keyboardstate`), so it hears again only when it changes. */
+    private val toldState = ConcurrentHashMap<String, String>()
+
+    /** The gates input passes, in order; the first one closed is the refusal. */
+    private val gates: List<Pair<InputRefusal, (String) -> Boolean>> =
+        listOf(
+            InputRefusal.NOT_ALLOWED to { deviceId -> Connect.registry.isRemoteInputAllowed(deviceId) },
+            InputRefusal.LOCKED to { _ -> isSessionOpen() },
+        )
+
     override fun onConnected(device: Device) {
         asked.remove(device.id)
-        sendKeyboardState(device)
+        val refusal = refusalFor(device.id)
+        toldState[device.id] = stateOf(refusal)
+        sendKeyboardState(device, refusal)
     }
 
     override fun onDisconnected(device: Device) {
         asked.remove(device.id)
+        toldState.remove(device.id)
         worker.post { closeSession(device.id) }
     }
 
@@ -58,37 +84,85 @@ class MousePadPlugin(private val context: Context) : Plugin() {
         Connect.registry.setRemoteInputAllowed(deviceId, isAllowed)
         notifier.cancelRequest(deviceId)
         if (!isAllowed) worker.post { closeSession(deviceId) }
-        Connect.registry.find(deviceId)?.let(::sendKeyboardState)
+        if (!isAllowed) Connect.plugins.get<ScreenSharePlugin>().stopFor(deviceId, InputRefusal.NOT_ALLOWED.wire)
+        Connect.registry.find(deviceId)?.let(::reportIfChanged)
     }
 
-    /** Tells the phone whether its keys and pointer are taken here (KDE Connect shows the keyboard by it). */
-    private fun sendKeyboardState(device: Device) {
-        device.send(Packet.create(PacketTypes.MOUSEPAD_KEYBOARD_STATE) { put("state", Connect.registry.isRemoteInputAllowed(device.id)) })
+    /** Null when input from this phone goes in now. */
+    fun refusalFor(deviceId: String): InputRefusal? = gates.firstOrNull { (_, isOpen) -> !isOpen(deviceId) }?.first
+
+    /** The person's user is the one in front and it is unlocked. */
+    fun isSessionOpen(): Boolean = users.isUserForeground && !keyguard.isDeviceLocked
+
+    /** Runs [block] on the input thread with this phone's virtual devices, opening them if needed. */
+    fun runOnSession(device: Device, block: (RemoteInputSession) -> Unit) {
+        worker.post { sessionFor(device)?.let(block) }
+    }
+
+    /**
+     * Tells the phone whether its keys and pointer are taken here (KDE Connect shows the keyboard by
+     * it), with the reason when not, so the phone can say what to do.
+     */
+    private fun sendKeyboardState(device: Device, refusal: InputRefusal?) {
+        device.send(
+            Packet.create(PacketTypes.MOUSEPAD_KEYBOARD_STATE) {
+                put("state", refusal == null)
+                refusal?.let { put("reason", it.wire) }
+            }
+        )
     }
 
     private fun onRequest(device: Device, packet: Packet) {
-        if (!Connect.registry.isRemoteInputAllowed(device.id)) return askOnce(device)
-        if (!isSessionOpen()) return
-        worker.post { applyOn(device, packet) }
+        val refusal = reportIfChanged(device)
+        if (refusal != null) return askIfNotAllowed(device, refusal)
+        runOnSession(device) { session -> session.apply(packet) }
         sendEchoIfAsked(device, packet)
     }
 
-    private fun askOnce(device: Device) {
+    /**
+     * Logs and tells the phone when the state of its input changes (not allowed, locked, open): a
+     * phone that tried while this computer was locked hears it, and hears again once it is unlocked.
+     */
+    private fun reportIfChanged(device: Device): InputRefusal? {
+        val refusal = refusalFor(device.id)
+        val state = stateOf(refusal)
+        if (toldState.put(device.id, state) == state) return refusal
+        Log.i(TAG, "input from ${device.name}: $state")
+        sendKeyboardState(device, refusal)
+        return refusal
+    }
+
+    private fun stateOf(refusal: InputRefusal?): String = refusal?.wire ?: STATE_OPEN
+
+    private fun askIfNotAllowed(device: Device, refusal: InputRefusal) {
+        if (refusal != InputRefusal.NOT_ALLOWED) return
         if (asked.add(device.id)) notifier.showRequest(device)
     }
 
-    /** The person's user is the one in front and it is unlocked. */
-    private fun isSessionOpen(): Boolean = users.isUserForeground && !keyguard.isDeviceLocked
-
-    private fun applyOn(device: Device, packet: Packet) {
-        val session = sessions.getOrPut(device.id) { openSession(device) }
-        session.apply(packet)
+    private fun sessionFor(device: Device): RemoteInputSession? {
+        val session = sessions[device.id] ?: openSession(device) ?: return null
         scheduleIdleClose(device.id)
+        return session
     }
 
-    private fun openSession(device: Device): RemoteInputSession {
+    /**
+     * A session without its virtual mouse is not kept: the next input tries again (after
+     * [RETRY_MS]), instead of every later packet going nowhere until the phone reconnects.
+     */
+    private fun openSession(device: Device): RemoteInputSession? {
+        val now = SystemClock.elapsedRealtime()
+        val lastFailure = failedAt[device.id]
+        if (lastFailure != null && now - lastFailure < RETRY_MS) return null
+        val session = RemoteInputSession.create(input, device.name)
+        if (!session.hasMouse) {
+            failedAt[device.id] = now
+            session.close()
+            return null
+        }
+        failedAt.remove(device.id)
+        sessions[device.id] = session
         notifier.showControlling(device)
-        return RemoteInputSession.create(input, device.name)
+        return session
     }
 
     /** The virtual devices go away after a while without input, and the notification with them. */
@@ -115,6 +189,9 @@ class MousePadPlugin(private val context: Context) : Plugin() {
     }
 
     private companion object {
+        const val TAG = "CapivaConnect/RemoteInput"
         const val IDLE_CLOSE_MS = 120_000L
+        const val RETRY_MS = 5_000L
+        const val STATE_OPEN = "open"
     }
 }

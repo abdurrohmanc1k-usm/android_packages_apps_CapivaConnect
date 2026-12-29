@@ -280,6 +280,7 @@ class DeviceRegistry(
             isReachable = device.isReachable,
             pairing = pairingUiOf(device),
             isRemoteInputAllowed = isRemoteInputAllowed(device.id),
+            isScreenRemembered = isScreenRemembered(device.id),
         )
 
     /** Only a paired device can be allowed; unpairing drops the record and with it the permission. */
@@ -287,6 +288,14 @@ class DeviceRegistry(
 
     fun setRemoteInputAllowed(deviceId: String, isAllowed: Boolean) {
         trustStore.update(deviceId) { it.copy(isRemoteInputAllowed = isAllowed) }
+        publish()
+    }
+
+    /** The phone opens this computer's screen without the consent dialog (the person picked "Remember this phone"). */
+    fun isScreenRemembered(deviceId: String): Boolean = trustStore.find(deviceId)?.isScreenRemembered == true
+
+    fun setScreenRemembered(deviceId: String, isRemembered: Boolean) {
+        trustStore.update(deviceId) { it.copy(isScreenRemembered = isRemembered) }
         publish()
     }
 

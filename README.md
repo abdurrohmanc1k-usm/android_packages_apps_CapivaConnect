@@ -22,15 +22,20 @@ off in **Settings > Connected devices > CapivaConnect**, and then nothing listen
 | Photos | The phone's 10 newest photos with thumbnails; the full file on demand. |
 | Find | Ring the phone from the panel; the phone can ring this PC. |
 | Battery | The phone's battery here (with a low battery warning); a laptop's battery on the phone. |
-| Remote control | The phone as this computer's touchpad and keyboard (KDE Connect's mousepad plugin, `kdeconnect.mousepad.request`). Off for every phone until the person turns on **Remote control** under that phone in the settings, or taps Allow on the notification that shows the first time a phone tries. See below. |
+| Remote control | The phone as this computer's touchpad and keyboard (KDE Connect's mousepad plugin, `kdeconnect.mousepad.request`). Off for every phone until the person turns on **Remote control** under that phone in the settings (the notification that shows the first time a phone tries opens them; it has no Allow button). See below. |
+| Screen on the phone | The phone app shows this computer's screen and controls it with touches (`kdeconnect.elo.screen.*` with the roles of the phone's own mirroring swapped). Needs Remote control on for that phone; the person agrees each time unless they chose **Remember this phone**. See below. |
 
 ## Remote control
 
 - **Per phone, off by default.** The switch is stored in the phone's pairing record
   (`remoteInput`), so unpairing drops it and pairing again starts off. A phone that is not allowed
-  and sends input gets one notification per connection ("wants to control this computer", with
-  Allow). The phone is told the state with `kdeconnect.mousepad.keyboardstate` (`state: true` only
-  when allowed), on connect and whenever the switch changes.
+  and sends input gets one notification per connection ("wants to control this computer"; tapping
+  it opens the settings, there is no Allow button). The phone is told the state with
+  `kdeconnect.mousepad.keyboardstate`: `state: true` when input goes in, else `state: false` with
+  `reason` (`not_allowed` or `locked`, an extension other KDE Connect apps ignore), on connect,
+  whenever the switch changes and whenever input arrives in a new state (so a phone that tried while
+  this PC was locked hears it, and hears `true` once it is unlocked). Each change is logged
+  (`CapivaConnect/RemoteInput`, "input from <phone>: open | not_allowed | locked").
 - **Only into the person's own session.** Input is dropped while the person's user is not in front
   (`UserManager.isUserForeground`) or the screen is locked (`KeyguardManager.isDeviceLocked`): a
   phone can never type into the lock screen or another user's session.
@@ -44,11 +49,46 @@ off in **Settings > Connected devices > CapivaConnect**, and then nothing listen
   through the virtual keyboard's US character map (Shift included); characters no key makes
   (accents, emoji) are injected as text. `specialKey` 1 to 32 follows KDE Connect's table (the
   same as `elod`), with `ctrl`/`alt`/`shift`/`super` held around the key. If the input service
-  refuses the virtual keyboard, keys are injected instead.
+  refuses the virtual keyboard, keys are injected instead. A session whose virtual mouse the input
+  service refused is not kept (the error is logged): the next input after 5 s tries again, instead of
+  every later packet going nowhere until the phone reconnects.
 - **Visible.** An ongoing notification ("is controlling this computer", channel "Remote control")
   shows while a session is open, with Turn off (the same switch). The virtual devices and the
   notification go away after 2 minutes without input, when the phone disconnects or CapivaConnect
   stops. Everything runs on one thread, in packet order.
+
+## Screen on the phone
+
+- **Who.** A paired phone with **Remote control** on (else `screen {streaming: false, reason:
+  "not_allowed"}`), while the person's user is in front and unlocked (`locked`), one phone at a time
+  (`busy`). The phone app shows "View screen" only when this PC announces `kdeconnect.elo.screen.request`.
+- **Consent each time.** `screen.request {start}` opens a dialog: "<phone> wants to see this screen",
+  Allow, Don't allow and **Remember this phone**. No answer in a minute, Back or a tap outside is a
+  no (`denied`). A remembered phone skips the dialog; **Show the screen without asking** under the
+  phone in the settings shows it and turns it off (stored in the pairing record, `screenRemembered`).
+- **Capture.** After the yes, a media projection of the main display is granted to the app itself
+  (`IMediaProjectionManager.createProjection`, MANAGE_MEDIA_PROJECTION from the platform signature),
+  so the status bar's screen sharing chip with its Stop and the privacy indicator come with it. It
+  runs in `ScreenShareService`, a foreground service of type `mediaProjection` (CAPTURE_VIDEO_OUTPUT
+  meets that type's requirement), with a "<phone> is viewing this screen" notification that has Stop.
+- **Stream.** A virtual display (auto mirror) of the projection feeds the H.264 encoder
+  (`c2.pc.avc.encoder`, VA-API, then `c2.android.avc.encoder`): no B frames, low latency, VBR at the
+  requested `bitrate` (default 6 Mbit/s), `fps` (default 30), a key frame every 2 s and the last frame
+  repeated after 100 ms without change; the longest side at most `maxSize` (default 1600), sides
+  multiples of 8. Annex-B, SPS and PPS in front of every key frame, sent as a `-1` payload on its own
+  TLS socket (this PC is the TLS server on 1739 to 1764), announced by `screen {streaming: true,
+  codec: "h264", width, height, displayId}`. The queue holds at most 150 ms: when late, frames that
+  are not key frames are dropped and a key frame replaces what waits. `{sync: true}` asks for a key frame.
+- **Touches.** `screen.input` from the watching phone goes through that phone's virtual mouse and
+  keyboard (the same session as the touchpad): `down`/`move`/`up` at `x, y` (0 to 1 of the shown
+  display) press, drag and release the left button, `rightclick` and `scroll` act at the point,
+  `back`/`home`/`recents` are injected as those keys, `key` names a key and `text` is typed. The
+  mouse only moves relatively and the pointer speed scales its moves, so pointing moves, waits for
+  the cursor (`InputManager.getCursorPosition`), learns the scale and corrects, up to 5 times;
+  dragging moves with the learned scale and the release point is corrected.
+- **End.** The phone sends `stop` or disconnects, the person taps Stop (notification or status bar
+  chip), Remote control of that phone goes off, or this PC locks or switches user (checked every
+  second). The phone gets `screen {streaming: false, reason}` (`stopped`, `not_allowed`, `locked`).
 
 ## Pairing
 
@@ -67,7 +107,9 @@ src/org/lineageos/capivaconnect/
               main switch (Settings.Secure capiva_connect_enabled), notifications, Downloads
   link/       UDP/TCP discovery and handshake, TLS, device links, payloads, mDNS
   device/     known devices, pairing, pairing notifications
-  plugin/     one Plugin per function (Strategy: packet type -> handler)
+  plugin/     one Plugin per function (Strategy: packet type -> handler); screen/ is the screen
+              on the phone (consent dialog, projection service, touch strategies)
+  stream/     H.264 encoder and the time-bounded queue in front of a `-1` payload
   hub/        PhoneHub (one state for the panel), PhoneHubService and its contract
   media/      the phone's players as media sessions of this computer
   notifications/  the notification listener and the per-app filter

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package org.lineageos.capivaconnect.plugin.mousepad
 
+import android.graphics.PointF
 import android.hardware.input.InputManager
 import android.hardware.input.VirtualKeyEvent
 import android.hardware.input.VirtualKeyboard
@@ -16,6 +17,9 @@ import android.view.Display
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
 import java.io.Closeable
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.roundToInt
 import org.lineageos.capivaconnect.protocol.Packet
 
 /**
@@ -23,16 +27,27 @@ import org.lineageos.capivaconnect.protocol.Packet
  * by the input service, INJECT_EVENTS), so the pointer moves and shows like a real mouse's and keys
  * go where a real keyboard's would. Neither is tied to a display: the pointer goes where the mouse
  * cursor is (the focused display), keys to the focused window. Runs on one thread, in packet order.
+ * The screen view points at a spot of a display with [pointAt] and [dragTo].
  */
 class RemoteInputSession private constructor(
+    private val input: InputManager,
     private val mouse: VirtualMouse?,
     private val keyboard: VirtualKeyboard?,
     private val keys: KeySink,
+    private val injected: KeySink,
     private val typer: TextTyper,
 ) : Closeable {
     private var isHolding = false
     private var restX = 0f
     private var restY = 0f
+
+    /** Screen pixels the cursor moves per mouse unit (pointer speed and acceleration), as last seen. */
+    private var gain = 1f
+    private var lastTarget: PointF? = null
+
+    /** Without the virtual mouse the session is no use: nothing would move. */
+    val hasMouse: Boolean
+        get() = mouse != null
 
     fun apply(packet: Packet) {
         CLICKS.filterKeys { packet.bool(it) == true }.values.forEach { it(this) }
@@ -56,6 +71,75 @@ class RemoteInputSession private constructor(
         if (!isHolding) return
         isHolding = false
         sendButton(VirtualMouseButtonEvent.BUTTON_PRIMARY, VirtualMouseButtonEvent.ACTION_BUTTON_RELEASE)
+    }
+
+    fun pressPrimary() = hold()
+
+    fun releasePrimary() = release()
+
+    fun clickSecondary() = click(VirtualMouseButtonEvent.BUTTON_SECONDARY, 1)
+
+    /** Scrolls in the phone's scroll units, like the touchpad's two fingers. */
+    fun scrollBy(dx: Float, dy: Float) = scroll(dx, dy)
+
+    fun typeText(text: String) = typer.type(text)
+
+    fun tapKey(keyCode: Int) = tap(keyCode)
+
+    /** Back, Home and Recents: keys no keyboard layout has, so they go injected. */
+    fun tapSystemKey(keyCode: Int) {
+        injected.send(keyCode, isDown = true)
+        injected.send(keyCode, isDown = false)
+    }
+
+    /**
+     * Puts the cursor on [target] (pixels of [displayId]). The mouse only moves relatively and the
+     * pointer speed and acceleration scale each move, so it moves, waits for the cursor to land,
+     * learns the scale and corrects, a few times. Nothing moves when the cursor is on another display.
+     */
+    fun pointAt(displayId: Int, target: PointF) {
+        lastTarget = target
+        repeat(POINTING_TRIES) {
+            val from = input.getCursorPosition(displayId) ?: return
+            val dx = target.x - from.x
+            val dy = target.y - from.y
+            if (abs(dx) < POINTING_SLOP && abs(dy) < POINTING_SLOP) return
+            val units = sendRelative(dx / gain, dy / gain)
+            val to = awaitCursorMove(displayId, from) ?: return
+            learnGain(units, hypot(to.x - from.x, to.y - from.y))
+        }
+    }
+
+    /** While dragging: one move toward [target] with the scale learned so far, no waiting. */
+    fun dragTo(displayId: Int, target: PointF) {
+        val previous = lastTarget ?: return pointAt(displayId, target)
+        lastTarget = target
+        sendRelative((target.x - previous.x) / gain, (target.y - previous.y) / gain)
+    }
+
+    /** Sends a whole-unit relative move; returns its length in mouse units. */
+    private fun sendRelative(dx: Float, dy: Float): Float {
+        val stepX = dx.roundToInt()
+        val stepY = dy.roundToInt()
+        if (stepX == 0 && stepY == 0) return 0f
+        val event = VirtualMouseRelativeEvent.Builder().setRelativeX(stepX.toFloat()).setRelativeY(stepY.toFloat()).setEventTimeNanos(now()).build()
+        mouse?.sendRelativeEvent(event)
+        return hypot(stepX.toFloat(), stepY.toFloat())
+    }
+
+    /** The cursor's position once it left [from], or where it is after a short wait. */
+    private fun awaitCursorMove(displayId: Int, from: PointF): PointF? {
+        repeat(CURSOR_POLLS) {
+            SystemClock.sleep(CURSOR_POLL_MS)
+            val at = input.getCursorPosition(displayId) ?: return null
+            if (at.x != from.x || at.y != from.y) return at
+        }
+        return input.getCursorPosition(displayId)
+    }
+
+    private fun learnGain(units: Float, pixels: Float) {
+        if (units < MIN_UNITS_TO_LEARN || pixels <= 0f) return
+        gain = (pixels / units).coerceIn(MIN_GAIN, MAX_GAIN)
     }
 
     private fun sendButton(button: Int, action: Int) {
@@ -130,6 +214,14 @@ class RemoteInputSession private constructor(
         /** Phone scroll units (finger pixels times the phone's scroll speed) per wheel notch. */
         private const val SCROLL_UNITS_PER_NOTCH = 10f
 
+        private const val POINTING_TRIES = 5
+        private const val POINTING_SLOP = 1.5f
+        private const val CURSOR_POLLS = 12
+        private const val CURSOR_POLL_MS = 4L
+        private const val MIN_UNITS_TO_LEARN = 8f
+        private const val MIN_GAIN = 0.2f
+        private const val MAX_GAIN = 5f
+
         private val CLICKS: Map<String, (RemoteInputSession) -> Unit> =
             mapOf(
                 "singleclick" to { it.click(VirtualMouseButtonEvent.BUTTON_PRIMARY, 1) },
@@ -203,7 +295,7 @@ class RemoteInputSession private constructor(
                     .getOrNull()
             val injected = InjectedKeySink(input)
             val keys: KeySink = keyboard?.let { VirtualKeySink(it, injected) } ?: injected
-            return RemoteInputSession(mouse, keyboard, keys, TextTyper(keys, injected))
+            return RemoteInputSession(input, mouse, keyboard, keys, injected, TextTyper(keys, injected))
         }
 
         /** uinput names hold 80 bytes; the phone's name comes first, then " keyboard". */

@@ -45,4 +45,7 @@ object PacketTypes {
     const val ELO_HANDOFF = "kdeconnect.elo.handoff"
     const val ELO_TELEPHONY_ACTION = "kdeconnect.elo.telephony.action"
     const val ELO_CLIPBOARD_FILE = "kdeconnect.elo.clipboard.file"
+    const val ELO_SCREEN = "kdeconnect.elo.screen"
+    const val ELO_SCREEN_REQUEST = "kdeconnect.elo.screen.request"
+    const val ELO_SCREEN_INPUT = "kdeconnect.elo.screen.input"
 }

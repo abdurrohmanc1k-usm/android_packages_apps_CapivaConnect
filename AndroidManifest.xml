@@ -33,6 +33,12 @@
     <!-- A phone allowed in the settings moves the pointer and types here: a virtual mouse and keyboard. -->
     <uses-permission android:name="android.permission.INJECT_EVENTS" />
 
+    <!-- A phone sees this screen: a media projection granted here after the person agreed (or chose
+         to remember that phone), in a foreground service of type mediaProjection. -->
+    <uses-permission android:name="android.permission.MANAGE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.CAPTURE_VIDEO_OUTPUT" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
     <!-- SystemUI's phone panel binds PhoneHubService with it. -->
     <permission
         android:name="org.lineageos.capivaconnect.permission.PHONE_HUB"
@@ -96,6 +102,22 @@
             android:name=".service.ConnectService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+
+        <!-- This screen on a phone, while one watches. -->
+        <service
+            android:name=".plugin.screen.ScreenShareService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- "Phone wants to see this screen": Allow, Don't allow, Remember this phone. -->
+        <activity
+            android:name=".plugin.screen.ScreenConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density|uiMode|locale|layoutDirection|fontScale"
+            android:theme="@style/Theme.CapivaConnect.Transparent" />
 
         <!-- SystemUI binds it in the person's user while CapivaConnect is on. -->
         <service

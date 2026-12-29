@@ -119,4 +119,15 @@
     <string name="remote_input_request_text">Tap to open settings and turn on Remote control for this phone.</string>
     <string name="settings_remote_input">Remote control</string>
     <string name="settings_remote_input_hint">Use this phone as a touchpad and keyboard.</string>
+    <string name="settings_screen_remembered">Show the screen without asking</string>
+    <string name="settings_screen_remembered_hint">This phone can view and control this screen without your OK each time.</string>
+
+    <string name="screen_consent_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> wants to see this screen</string>
+    <string name="screen_consent_text">The phone will see everything on the screen and can use the mouse and keyboard.</string>
+    <string name="screen_consent_remember">Remember this phone</string>
+    <string name="screen_consent_allow">Allow</string>
+    <string name="screen_consent_deny">Don\'t allow</string>
+    <string name="screen_active_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> is viewing this screen</string>
+    <string name="screen_active_text">Tap Stop to end it.</string>
+    <string name="screen_stop">Stop</string>
 </resources>

@@ -211,6 +211,7 @@ private fun DeviceRow(device: DeviceSnapshot) {
             }
             PairingCode(device)
             RemoteInputSwitch(device)
+            ScreenRememberedSwitch(device)
         }
     }
 }
@@ -227,6 +228,25 @@ private fun RemoteInputSwitch(device: DeviceSnapshot) {
         Switch(
             checked = device.isRemoteInputAllowed,
             onCheckedChange = { Connect.plugins.get<MousePadPlugin>().setAllowed(device.id, it) },
+        )
+    }
+}
+
+/**
+ * The screen without the consent dialog for this phone: turned on by "Remember this phone" in the
+ * dialog, turned off here. Only with Remote control on, which the screen needs.
+ */
+@Composable
+private fun ScreenRememberedSwitch(device: DeviceSnapshot) {
+    if (!device.isPaired || !device.isRemoteInputAllowed) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_screen_remembered), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.settings_screen_remembered_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(
+            checked = device.isScreenRemembered,
+            onCheckedChange = { Connect.registry.setScreenRemembered(device.id, it) },
         )
     }
 }

@@ -114,5 +114,15 @@
     <string name="remote_input_request_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> quer controlar este computador</string>
     <string name="remote_input_request_text">Toque para abrir as configurações e ligar o Controle remoto deste celular.</string>
     <string name="settings_remote_input">Controle remoto</string>
+    <string name="settings_screen_remembered">Mostrar a tela sem perguntar</string>
+    <string name="settings_screen_remembered_hint">Este celular pode ver e controlar esta tela sem a sua confirmação a cada vez.</string>
+    <string name="screen_consent_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> quer ver esta tela</string>
+    <string name="screen_consent_text">O celular vai ver tudo o que está na tela e pode usar o mouse e o teclado.</string>
+    <string name="screen_consent_remember">Lembrar deste celular</string>
+    <string name="screen_consent_allow">Permitir</string>
+    <string name="screen_consent_deny">Não permitir</string>
+    <string name="screen_active_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> está vendo esta tela</string>
+    <string name="screen_active_text">Toque em Parar para encerrar.</string>
+    <string name="screen_stop">Parar</string>
     <string name="settings_remote_input_hint">Use este celular como touchpad e teclado.</string>
 </resources>

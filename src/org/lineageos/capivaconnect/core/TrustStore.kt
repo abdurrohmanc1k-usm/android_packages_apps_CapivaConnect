@@ -21,6 +21,8 @@ data class PairedDeviceRecord(
     val lastTcpPort: Int? = null,
     /** The device may move the pointer and type here (the mousepad plugin). Off until the person allows it. */
     val isRemoteInputAllowed: Boolean = false,
+    /** The device may open this computer's screen without asking each time. Off until the person picks it. */
+    val isScreenRemembered: Boolean = false,
 ) {
     val deviceType: DeviceType
         get() = DeviceType.parse(type)
@@ -36,6 +38,7 @@ data class PairedDeviceRecord(
             .put("protocolVersion", protocolVersion)
             .put("certificate", certificate)
             .put("remoteInput", isRemoteInputAllowed)
+            .put("screenRemembered", isScreenRemembered)
             .apply {
                 lastAddress?.let { put("lastAddress", it) }
                 lastTcpPort?.let { put("lastTcpPort", it) }
@@ -55,6 +58,7 @@ data class PairedDeviceRecord(
                         lastAddress = json.stringOf("lastAddress"),
                         lastTcpPort = json.longOf("lastTcpPort")?.toInt(),
                         isRemoteInputAllowed = json.optBoolean("remoteInput", false),
+                        isScreenRemembered = json.optBoolean("screenRemembered", false),
                     )
                 }
                 .getOrNull()
