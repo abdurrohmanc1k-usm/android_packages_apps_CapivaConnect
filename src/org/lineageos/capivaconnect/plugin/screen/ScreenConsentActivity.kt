@@ -43,12 +43,14 @@ class ScreenConsentActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val asked = ScreenRequest.from(intent) ?: return finish()
         request = asked
+        current = this
         main.postDelayed(timeout, TIMEOUT_MS)
         setContent { CapivaConnectTheme { ConsentDialog(asked.deviceName, ::answer) } }
     }
 
     override fun onDestroy() {
         answer(isAllowed = false, isRemembered = false)
+        if (current === this) current = null
         super.onDestroy()
     }
 
@@ -63,6 +65,15 @@ class ScreenConsentActivity : ComponentActivity() {
 
     companion object {
         private const val TIMEOUT_MS = 60_000L
+
+        @Volatile private var current: ScreenConsentActivity? = null
+
+        /** Closes the open dialog of [deviceId] as a no. */
+        fun cancelFor(deviceId: String) {
+            Handler(Looper.getMainLooper()).post {
+                current?.takeIf { it.request?.deviceId == deviceId }?.answer(isAllowed = false, isRemembered = false)
+            }
+        }
 
         fun intent(context: Context, request: ScreenRequest): Intent =
             request.putInto(Intent(context, ScreenConsentActivity::class.java)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

@@ -129,6 +129,8 @@ class DeviceLink(
             server.soTimeout = ACCEPT_TIMEOUT_MS
             val raw = server.accept()
             SocketTuning.enableKeepAlive(raw)
+            // A live stream (size -1, the screen) sends each frame at once: no waiting to fill a segment.
+            raw.tcpNoDelay = payload.size < 0
             val ssl = tls.wrap(raw, TlsRole.SERVER, peerCertificate)
             ssl.use { copyPayload(it, payload, listener) }
             listener.onFinished()

@@ -80,13 +80,19 @@ class ScreenSharePlugin(private val context: Context) : Plugin() {
     /** `screen.request`: the first of these flags the packet sets picks what happens. */
     private val requests: Map<String, (Device, Packet) -> Unit> =
         mapOf(
-            "stop" to { device, _ -> stopFor(device.id, REASON_STOPPED) },
+            "stop" to { device, _ -> stopAsking(device.id); stopFor(device.id, REASON_STOPPED) },
             "sync" to { device, _ -> ScreenShareService.requestKeyFrame(device.id) },
             "start" to { device, packet -> start(ScreenRequest.parse(device, packet)) },
         )
 
     override fun onDisconnected(device: Device) {
+        stopAsking(device.id)
         ScreenShareService.stopFor(device.id, reason = null)
+    }
+
+    /** The phone left before the person answered: the dialog goes away as a no. */
+    private fun stopAsking(deviceId: String) {
+        if (askingFor == deviceId) ScreenConsentActivity.cancelFor(deviceId)
     }
 
     override fun onStop(context: Context) {
