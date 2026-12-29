@@ -63,6 +63,7 @@ import org.lineageos.capivaconnect.core.ConnectSettings
 import org.lineageos.capivaconnect.device.DeviceSnapshot
 import org.lineageos.capivaconnect.device.PairingUi
 import org.lineageos.capivaconnect.notifications.PcNotificationListener
+import org.lineageos.capivaconnect.plugin.hotspot.HotspotPlugin
 import org.lineageos.capivaconnect.plugin.mousepad.MousePadPlugin
 import org.lineageos.capivaconnect.service.ConnectService
 
@@ -212,6 +213,7 @@ private fun DeviceRow(device: DeviceSnapshot) {
             PairingCode(device)
             RemoteInputSwitch(device)
             ScreenRememberedSwitch(device)
+            HotspotSwitch(device)
         }
     }
 }
@@ -247,6 +249,22 @@ private fun ScreenRememberedSwitch(device: DeviceSnapshot) {
         Switch(
             checked = device.isScreenRemembered,
             onCheckedChange = { Connect.registry.setScreenRemembered(device.id, it) },
+        )
+    }
+}
+
+/** Instant hotspot for this phone: off until the person turns it on, phone by phone. */
+@Composable
+private fun HotspotSwitch(device: DeviceSnapshot) {
+    if (!device.isPaired) return
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.settings_hotspot), style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.settings_hotspot_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(
+            checked = device.isHotspotAllowed,
+            onCheckedChange = { Connect.plugins.get<HotspotPlugin>().setAllowed(device.id, it) },
         )
     }
 }

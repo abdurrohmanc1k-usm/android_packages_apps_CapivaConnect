@@ -12,6 +12,7 @@ import org.lineageos.capivaconnect.plugin.connectivity.ConnectivityPlugin
 import org.lineageos.capivaconnect.plugin.findmyphone.FindMyPhonePlugin
 import org.lineageos.capivaconnect.plugin.gallery.GalleryPlugin
 import org.lineageos.capivaconnect.plugin.handoff.HandoffPlugin
+import org.lineageos.capivaconnect.plugin.hotspot.HotspotPlugin
 import org.lineageos.capivaconnect.plugin.media.MediaPlugin
 import org.lineageos.capivaconnect.plugin.media.MediaSourcePlugin
 import org.lineageos.capivaconnect.plugin.mousepad.MousePadPlugin
@@ -44,6 +45,7 @@ object PluginFactory {
             PingPlugin(context),
             MousePadPlugin(context),
             ScreenSharePlugin(context),
+            HotspotPlugin(context),
         )
 }
 
