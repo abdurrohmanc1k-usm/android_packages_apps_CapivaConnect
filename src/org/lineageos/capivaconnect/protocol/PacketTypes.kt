@@ -48,4 +48,6 @@ object PacketTypes {
     const val ELO_SCREEN = "kdeconnect.elo.screen"
     const val ELO_SCREEN_REQUEST = "kdeconnect.elo.screen.request"
     const val ELO_SCREEN_INPUT = "kdeconnect.elo.screen.input"
+    const val ELO_HOTSPOT = "kdeconnect.elo.hotspot"
+    const val ELO_HOTSPOT_REQUEST = "kdeconnect.elo.hotspot.request"
 }

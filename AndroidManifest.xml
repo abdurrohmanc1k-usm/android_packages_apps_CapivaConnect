@@ -39,6 +39,10 @@
     <uses-permission android:name="android.permission.CAPTURE_VIDEO_OUTPUT" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
+    <!-- Instant hotspot: join a phone's hotspot and forget it afterwards, without asking (platform). -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.NETWORK_SETTINGS" />
+
     <!-- SystemUI's phone panel binds PhoneHubService with it. -->
     <permission
         android:name="org.lineageos.capivaconnect.permission.PHONE_HUB"
@@ -151,6 +155,7 @@
         <receiver android:name=".plugin.share.TransferCancelReceiver" android:exported="false" />
         <receiver android:name=".media.PhoneMediaReceiver" android:exported="false" />
         <receiver android:name=".plugin.mousepad.RemoteInputActionReceiver" android:exported="false" />
+        <receiver android:name=".plugin.hotspot.HotspotActionReceiver" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

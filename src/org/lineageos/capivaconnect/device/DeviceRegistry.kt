@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.lineageos.capivaconnect.Connect
 import org.lineageos.capivaconnect.R
+import org.lineageos.capivaconnect.core.HotspotCredentials
 import org.lineageos.capivaconnect.core.PairedDeviceRecord
 import org.lineageos.capivaconnect.core.TrustStore
 import org.lineageos.capivaconnect.link.DeviceLink
@@ -281,6 +282,7 @@ class DeviceRegistry(
             pairing = pairingUiOf(device),
             isRemoteInputAllowed = isRemoteInputAllowed(device.id),
             isScreenRemembered = isScreenRemembered(device.id),
+            isHotspotAllowed = isHotspotAllowed(device.id),
         )
 
     /** Only a paired device can be allowed; unpairing drops the record and with it the permission. */
@@ -293,6 +295,20 @@ class DeviceRegistry(
 
     /** The phone opens this computer's screen without the consent dialog (the person picked "Remember this phone"). */
     fun isScreenRemembered(deviceId: String): Boolean = trustStore.find(deviceId)?.isScreenRemembered == true
+
+    /** Instant hotspot for this phone (its switch in the settings). Turning it off forgets the hotspot. */
+    fun isHotspotAllowed(deviceId: String): Boolean = trustStore.find(deviceId)?.isHotspotAllowed == true
+
+    fun setHotspotAllowed(deviceId: String, isAllowed: Boolean) {
+        trustStore.update(deviceId) { it.copy(isHotspotAllowed = isAllowed, hotspotNetwork = it.hotspotNetwork.takeIf { isAllowed }) }
+        publish()
+    }
+
+    fun hotspotOf(deviceId: String): HotspotCredentials? = trustStore.find(deviceId)?.takeIf { it.isHotspotAllowed }?.hotspotNetwork
+
+    fun saveHotspot(deviceId: String, network: HotspotCredentials) {
+        trustStore.update(deviceId) { record -> record.copy(hotspotNetwork = network.takeIf { record.isHotspotAllowed }) }
+    }
 
     fun setScreenRemembered(deviceId: String, isRemembered: Boolean) {
         trustStore.update(deviceId) { it.copy(isScreenRemembered = isRemembered) }

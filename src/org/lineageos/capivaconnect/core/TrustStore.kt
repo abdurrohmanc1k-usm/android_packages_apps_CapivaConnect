@@ -23,6 +23,10 @@ data class PairedDeviceRecord(
     val isRemoteInputAllowed: Boolean = false,
     /** The device may open this computer's screen without asking each time. Off until the person picks it. */
     val isScreenRemembered: Boolean = false,
+    /** Instant hotspot: this computer may join the device's hotspot when it has no internet. Off by default. */
+    val isHotspotAllowed: Boolean = false,
+    /** The device's hotspot, from its last answer; dropped with the switch or the pairing. */
+    val hotspotNetwork: HotspotCredentials? = null,
 ) {
     val deviceType: DeviceType
         get() = DeviceType.parse(type)
@@ -39,9 +43,11 @@ data class PairedDeviceRecord(
             .put("certificate", certificate)
             .put("remoteInput", isRemoteInputAllowed)
             .put("screenRemembered", isScreenRemembered)
+            .put("hotspot", isHotspotAllowed)
             .apply {
                 lastAddress?.let { put("lastAddress", it) }
                 lastTcpPort?.let { put("lastTcpPort", it) }
+                hotspotNetwork?.let { put("hotspotNetwork", it.toJson()) }
             }
             .toString()
 
@@ -59,6 +65,8 @@ data class PairedDeviceRecord(
                         lastTcpPort = json.longOf("lastTcpPort")?.toInt(),
                         isRemoteInputAllowed = json.optBoolean("remoteInput", false),
                         isScreenRemembered = json.optBoolean("screenRemembered", false),
+                        isHotspotAllowed = json.optBoolean("hotspot", false),
+                        hotspotNetwork = HotspotCredentials.from(json.optJSONObject("hotspotNetwork")),
                     )
                 }
                 .getOrNull()

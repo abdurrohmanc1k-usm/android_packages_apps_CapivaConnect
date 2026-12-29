@@ -20,4 +20,7 @@
   session unless "Remember this phone" (owner: the option must exist, the default is asking). The
   projection is granted by the app itself (MANAGE_MEDIA_PROJECTION) inside a `mediaProjection`
   foreground service; touches reuse the mousepad session (`MousePadPlugin.runOnSession`).
+- Instant hotspot (`plugin/hotspot`): per-phone switch, off by default (owner). The PC joins with
+  NETWORK_SETTINGS (`addNetwork`/`connect`/`forget`) and must forget the network when done. Phones
+  cannot turn their hotspot on for a Play app; do not promise it.
 - README in English ending with Credits. Commits: no AI attribution lines.

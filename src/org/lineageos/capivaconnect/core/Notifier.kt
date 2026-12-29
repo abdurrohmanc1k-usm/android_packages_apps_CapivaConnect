@@ -20,6 +20,7 @@ object NotificationChannels {
     const val FIND = "find"
     const val MEDIA = "phone_media"
     const val REMOTE_INPUT = "remote_input"
+    const val HOTSPOT = "hotspot"
 
     private val CHANNELS =
         listOf(
@@ -31,6 +32,7 @@ object NotificationChannels {
             Triple(FIND, R.string.channel_find, NotificationManager.IMPORTANCE_HIGH),
             Triple(MEDIA, R.string.channel_media, NotificationManager.IMPORTANCE_LOW),
             Triple(REMOTE_INPUT, R.string.channel_remote_input, NotificationManager.IMPORTANCE_LOW),
+            Triple(HOTSPOT, R.string.channel_hotspot, NotificationManager.IMPORTANCE_DEFAULT),
         )
 
     fun create(context: Context) {

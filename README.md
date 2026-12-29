@@ -23,6 +23,7 @@ off in **Settings > Connected devices > CapivaConnect**, and then nothing listen
 | Find | Ring the phone from the panel; the phone can ring this PC. |
 | Battery | The phone's battery here (with a low battery warning); a laptop's battery on the phone. |
 | Remote control | The phone as this computer's touchpad and keyboard (KDE Connect's mousepad plugin, `kdeconnect.mousepad.request`). Off for every phone until the person turns on **Remote control** under that phone in the settings (the notification that shows the first time a phone tries opens them; it has no Allow button). See below. |
+| Instant hotspot | When this PC has no internet, it offers to connect through a phone (with its battery and signal) and joins the phone's hotspot; Disconnect forgets it. Off for every phone until the person turns on **Instant hotspot** under it in the settings. See below. |
 | Screen on the phone | The phone app shows this computer's screen and controls it with touches (`kdeconnect.elo.screen.*` with the roles of the phone's own mirroring swapped). Needs Remote control on for that phone; the person agrees each time unless they chose **Remember this phone**. See below. |
 
 ## Remote control
@@ -91,6 +92,30 @@ off in **Settings > Connected devices > CapivaConnect**, and then nothing listen
   chip), Remote control of that phone goes off, or this PC locks or switches user (checked every
   second). The phone gets `screen {streaming: false, reason}` (`stopped`, `not_allowed`, `locked`).
 
+## Instant hotspot
+
+- **Per phone, off by default.** The switch is stored in the pairing record (`hotspot`); turning it
+  off forgets that phone's hotspot and leaves it if this PC is joined.
+- **The offer.** After 15 s without a validated default network, a notification (channel "Instant
+  hotspot") offers "No internet. Connect through <phone>?" with the phone's battery and signal as last
+  seen (the battery and connectivity plugins, kept after the phone leaves). A phone in reach is offered
+  first; otherwise one whose hotspot is known from an earlier answer, with "Turn on the hotspot on the
+  phone, then tap Connect". The offer goes away when the internet is back.
+- **Connect.** A phone in reach gets `kdeconnect.elo.hotspot.request {start: true}` and answers
+  `kdeconnect.elo.hotspot` with `state`: `ready` (with `ssid`, `password`, `security`: `wpa2`, `wpa3`
+  or `open`), `waiting` (it asked the person to turn the hotspot on; `ready` follows), `unavailable`
+  (`reason: "not_set_up"`: the name and password are not typed in the phone app) or, later, `off`. The
+  network is kept in the pairing record (`hotspotNetwork`), so a phone out of reach (no network in
+  common, the usual case when this PC is offline) is joined with what it sent last time.
+- **Joining.** As the platform app (NETWORK_SETTINGS): Wi-Fi on, `addNetwork` (metered), `connect`.
+  "Connected through <phone>" stays with Disconnect. The network is forgotten on Disconnect (the phone
+  gets `{stop: true}`), when Wi-Fi leaves it (hotspot off, out of range, another network), when the
+  phone says `off`, when the switch goes off, and at the next start if it was left behind.
+- **Why the phone does not switch the hotspot on.** A Play Store app cannot: Android's tethering API
+  needs TETHER_PRIVILEGED (from Android 16 only the device owner or carrier apps are exempt), and the
+  hotspot's name and password cannot be read by an app. A LocalOnlyHotspot has no internet. So the
+  person types the hotspot's name and password once in the phone app, and turns it on when asked.
+
 ## Pairing
 
 1. Switch CapivaConnect on in Settings. Scan the QR code with the phone and install the app.
@@ -110,6 +135,7 @@ src/org/lineageos/capivaconnect/
   device/     known devices, pairing, pairing notifications
   plugin/     one Plugin per function (Strategy: packet type -> handler); screen/ is the screen
               on the phone (consent dialog, projection service, touch strategies)
+              hotspot/ is the instant hotspot (offer, Wi-Fi join and forget)
   stream/     H.264 encoder and the time-bounded queue in front of a `-1` payload
   hub/        PhoneHub (one state for the panel), PhoneHubService and its contract
   media/      the phone's players as media sessions of this computer

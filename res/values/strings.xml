@@ -130,4 +130,26 @@
     <string name="screen_active_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> is viewing this screen</string>
     <string name="screen_active_text">Tap Stop to end it.</string>
     <string name="screen_stop">Stop</string>
+
+    <string name="channel_hotspot">Instant hotspot</string>
+    <string name="settings_hotspot">Instant hotspot</string>
+    <string name="settings_hotspot_hint">When this computer has no internet, offer to connect through this phone.</string>
+    <string name="hotspot_offer_title">No internet. Connect through <xliff:g id="name" example="Pixel">%1$s</xliff:g>?</string>
+    <string name="hotspot_offer_reachable">Tap Connect.</string>
+    <string name="hotspot_offer_unreachable">Turn on the hotspot on the phone, then tap Connect.</string>
+    <string name="hotspot_battery">Battery <xliff:g id="percent" example="80">%1$d</xliff:g>%%.</string>
+    <string name="hotspot_signal">Signal <xliff:g id="level" example="3">%1$d</xliff:g> of 4.</string>
+    <string name="hotspot_signal_network"><xliff:g id="network" example="5G">%1$s</xliff:g> signal <xliff:g id="level" example="3">%2$d</xliff:g> of 4.</string>
+    <string name="hotspot_connect">Connect</string>
+    <string name="hotspot_asking_title">Asking <xliff:g id="name" example="Pixel">%1$s</xliff:g> for its hotspot</string>
+    <string name="hotspot_asking_text">Keep the phone nearby.</string>
+    <string name="hotspot_turn_on_title">Turn on the hotspot on <xliff:g id="name" example="Pixel">%1$s</xliff:g></string>
+    <string name="hotspot_turn_on_text">This computer connects as soon as it is on.</string>
+    <string name="hotspot_not_set_up_title"><xliff:g id="name" example="Pixel">%1$s</xliff:g> has no hotspot set up</string>
+    <string name="hotspot_not_set_up_text">In the CapivaConnect app on the phone, open Settings and type the hotspot name and password.</string>
+    <string name="hotspot_joined_title">Connected through <xliff:g id="name" example="Pixel">%1$s</xliff:g></string>
+    <string name="hotspot_joined_text">Tap Disconnect when you are done.</string>
+    <string name="hotspot_disconnect">Disconnect</string>
+    <string name="hotspot_failed_title">Couldn\'t connect to the hotspot of <xliff:g id="name" example="Pixel">%1$s</xliff:g></string>
+    <string name="hotspot_failed_text">Check that the hotspot is on and try again.</string>
 </resources>
