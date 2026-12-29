@@ -15,7 +15,9 @@ import org.lineageos.capivaconnect.core.runQuietly
  * H.264 encoder fed through a `Surface`, tuned for a live screen: no B frames, low latency, a key
  * frame every 2 s, and the last frame repeated after 100 ms without change, so a still desktop
  * costs almost nothing and a viewer that joins late still gets a picture. MediaCodec's output is
- * Annex-B already; SPS and PPS go again in front of every key frame.
+ * Annex-B already; SPS and PPS go again in front of every key frame, and an access unit delimiter
+ * after every frame, so a viewer that splits at start codes has the whole frame at once instead of
+ * waiting for the next one.
  */
 class H264Encoder private constructor(
     private val codec: MediaCodec,
@@ -55,7 +57,7 @@ class H264Encoder private constructor(
         val isKey = flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
         // After a drop, the next frames refer to what went missing: wait for the next key frame.
         if (isWaitingForKeyFrame && !isKey) return
-        val block = if (isKey) (config ?: ByteArray(0)) + bytes else bytes
+        val block = (if (isKey) (config ?: ByteArray(0)) + bytes else bytes) + ACCESS_UNIT_DELIMITER
         isWaitingForKeyFrame = !output.offer(block, isKey)
         if (isWaitingForKeyFrame) requestKeyFrame()
     }
@@ -79,6 +81,9 @@ class H264Encoder private constructor(
         private const val DEQUEUE_TIMEOUT_US = 100_000L
         private const val KEY_FRAME_INTERVAL_S = 2
         private const val REPEAT_AFTER_US = 100_000L
+
+        /** NAL type 9, any picture type: the next frame starts here. */
+        private val ACCESS_UNIT_DELIMITER = byteArrayOf(0, 0, 0, 1, 0x09, 0xF0.toByte())
 
         /** This computer's VA-API encoder first, the software one when it cannot take the format. */
         private val ENCODERS = listOf("c2.pc.avc.encoder", "c2.android.avc.encoder")

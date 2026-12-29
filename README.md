@@ -75,7 +75,8 @@ off in **Settings > Connected devices > CapivaConnect**, and then nothing listen
   (`c2.pc.avc.encoder`, VA-API, then `c2.android.avc.encoder`): no B frames, low latency, VBR at the
   requested `bitrate` (default 6 Mbit/s), `fps` (default 30), a key frame every 2 s and the last frame
   repeated after 100 ms without change; the longest side at most `maxSize` (default 1600), sides
-  multiples of 8. Annex-B, SPS and PPS in front of every key frame, sent as a `-1` payload on its own
+  multiples of 8. Annex-B, SPS and PPS in front of every key frame and an access unit delimiter after
+  every frame (the viewer shows a frame as soon as its end arrives), sent as a `-1` payload on its own
   TLS socket (this PC is the TLS server on 1739 to 1764), announced by `screen {streaming: true,
   codec: "h264", width, height, displayId}`. The queue holds at most 150 ms: when late, frames that
   are not key frames are dropped and a key frame replaces what waits. `{sync: true}` asks for a key frame.
